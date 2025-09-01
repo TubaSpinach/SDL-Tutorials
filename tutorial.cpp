@@ -3,6 +3,12 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
+#include "vec3.h"
+#include "ray.h"
+#include "hittable.h"
+#include "hittable_list.h"
+
+
 static SDL_Window *window = NULL;
 static SDL_Renderer *renderer = NULL;
 static SDL_AudioStream *stream = NULL;
@@ -48,6 +54,35 @@ SDL_AppResult SDL_AppEvent(void *appstate,SDL_Event *event){
 
 SDL_AppResult SDL_AppIterate(void *appstate){
     
+    
+    
+    SDL_FRect rect;
+    SDL_FRect back;
+
+    SDL_SetRenderDrawColor(renderer,33,33,33,SDL_ALPHA_OPAQUE);
+    SDL_RenderClear(renderer);
+
+    //front screen
+    SDL_SetRenderDrawColor(renderer,0,0,255,SDL_ALPHA_OPAQUE);
+    rect.x = rect.y = 50;
+    rect.w = 440;
+    rect.h = 280;
+    SDL_RenderFillRect(renderer,&rect);
+
+    //back screen
+    SDL_SetRenderDrawColor(renderer,0,255,0,SDL_ALPHA_OPAQUE);
+    back.x = 550;
+    back.y = 170;
+    back.w = 440/8;
+    back.h = 280/8;
+    SDL_RenderFillRect(renderer,&back);
+    
+    //lines
+    SDL_RenderLine(renderer,rect.x,rect.y,back.x,back.y);
+    SDL_RenderLine(renderer,rect.x+rect.w,rect.y,back.x+back.w,back.y);
+    SDL_RenderLine(renderer,rect.x,rect.y+rect.h,back.x,back.y+back.h);
+    SDL_RenderLine(renderer,rect.x+rect.w,rect.y+rect.h,back.x+back.w,back.h+back.y);
+
     const int minimum_audio = (8000*sizeof(float))/2;
     if(SDL_GetAudioStreamQueued(stream)<minimum_audio){
         static float samples[512]; 
@@ -65,16 +100,18 @@ SDL_AppResult SDL_AppIterate(void *appstate){
         SDL_PutAudioStreamData(stream,samples,sizeof(samples));
     }
     
-    SDL_FRect rect;
-
-    SDL_SetRenderDrawColor(renderer,33,33,33,SDL_ALPHA_OPAQUE);
-    SDL_RenderClear(renderer);
-
-    SDL_SetRenderDrawColor(renderer,0,0,255,SDL_ALPHA_OPAQUE);
-    rect.x = rect.y = 100;
-    rect.w = 440;
-    rect.h = 280;
+    //mouth and ears
+    SDL_SetRenderDrawColor(renderer,255,0,0,SDL_ALPHA_OPAQUE);
+    rect.x = rect.y = 75;
+    rect.w = rect.h = 50;
     SDL_RenderFillRect(renderer,&rect);
+
+    rect.x += 75;
+    rect.y += 75;
+    rect.w /= 2;
+    rect.h /= 2;
+    SDL_RenderFillRect(renderer,&rect);
+
 
     SDL_RenderPresent(renderer);
 
