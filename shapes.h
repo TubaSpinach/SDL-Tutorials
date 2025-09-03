@@ -1,12 +1,15 @@
 #ifndef SHAPES_H
 #define SHAPES_H
 
+#include "vec3.h"
+
 class shape{
+    shape(vec3 origin,float size) : origin(origin),size(size) {}
     public: 
-        int x,y;
+        vec3 origin;
         
     private:
-        int w,h;
+        float size;
 
 
 };

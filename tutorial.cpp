@@ -3,16 +3,16 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
-#include "vec3.h"
-#include "ray.h"
-#include "hittable.h"
-#include "hittable_list.h"
+#include "utility.h"
 
 
 static SDL_Window *window = NULL;
 static SDL_Renderer *renderer = NULL;
 static SDL_AudioStream *stream = NULL;
 static int current_sine_sample = 0;
+
+vec3 origin;
+vec3 mouth;
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]){
     int i;

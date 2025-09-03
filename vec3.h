@@ -1,17 +1,6 @@
 #ifndef VEC3_H
 #define VEC3_H
 
-#include <cmath>
-#include <iostream>
-
-inline double random_double(){
-    return std::rand() / (RAND_MAX+1.0);
-}
-
-inline double random_double(double min, double max) {
-    return min + (max-min)*random_double();
-}
-
 class vec3 {
     public:
         double e[3];
