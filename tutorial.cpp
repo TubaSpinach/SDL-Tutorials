@@ -1,17 +1,21 @@
 #define SDL_MAIN_USE_CALLBACKS 1
+#define CIRCLE_DRAW_SIDES 32
+#define CIRCLE_DRAW_SIDES_LEN CIRCLE_DRAW_SIDES + 1 
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
 #include "utility.h"
 
+typedef struct {
+     SDL_Window *window;
+     SDL_Renderer *renderer;
+     SDL_AudioStream *stream;
+     int current_sine_sample;
+     Uint64 last_step;
+} AppState;
 
-static SDL_Window *window = NULL;
-static SDL_Renderer *renderer = NULL;
-static SDL_AudioStream *stream = NULL;
-static int current_sine_sample = 0;
-
-vec3 origin;
+vec3 origin = vec3(50,50,0);
 vec3 mouth;
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]){
@@ -19,6 +23,11 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]){
 
     SDL_AudioSpec spec;
 
+    AppState *as = (AppState *)SDL_calloc(1,sizeof(AppState));
+    if(!as){return SDL_APP_FAILURE;}
+    *appstate = as;
+
+    as->current_sine_sample=0;
     
     SDL_SetAppMetadata("Example Rendered Primitives","1.0","a");
     if(!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)){
@@ -27,20 +36,20 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]){
     }
 
     if(!SDL_CreateWindowAndRenderer("examples/render/primitives",
-                                    640,480,0,&window,&renderer)){
+                                    640,480,0,&as->window,&as->renderer)){
         SDL_Log("Couldn't create window/renderer: %s",SDL_GetError());
     }
 
     spec.channels = 1;
     spec.format = SDL_AUDIO_F32;
     spec.freq = 8000;
-    stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,&spec,NULL,NULL);
-    if(!stream){
+    as->stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,&spec,NULL,NULL);
+    if(!as->stream){
         SDL_Log("Couldn't create audio stream: %s", SDL_GetError());
         return SDL_APP_FAILURE;
     }
 
-    SDL_ResumeAudioStreamDevice(stream); 
+    SDL_ResumeAudioStreamDevice(as->stream); 
 
     return SDL_APP_CONTINUE;
 }
@@ -52,10 +61,27 @@ SDL_AppResult SDL_AppEvent(void *appstate,SDL_Event *event){
     return SDL_APP_CONTINUE;
 }
 
+static void drawCircle(SDL_Renderer *renderer, float r, float x, float y)
+{
+    float ang;
+    SDL_FPoint points[CIRCLE_DRAW_SIDES_LEN];
+    int i;
+    for (i = 0; i < CIRCLE_DRAW_SIDES_LEN; i++) {
+        ang = 2.0f * SDL_PI_F * (float)i / (float)CIRCLE_DRAW_SIDES;
+        points[i].x = x + r * SDL_cosf(ang);
+        points[i].y = y + r * SDL_sinf(ang);
+    }
+    SDL_RenderLines(renderer, (const SDL_FPoint*)&points, CIRCLE_DRAW_SIDES_LEN);
+}
+
 SDL_AppResult SDL_AppIterate(void *appstate){
+    AppState *as = (AppState *)appstate;
+    SDL_Renderer *renderer = as->renderer;
+    SDL_AudioStream *stream = as->stream;
+
     
-    
-    
+
+    float time_elapsed = SDL_GetTicks();
     SDL_FRect rect;
     SDL_FRect back;
 
@@ -83,6 +109,8 @@ SDL_AppResult SDL_AppIterate(void *appstate){
     SDL_RenderLine(renderer,rect.x,rect.y+rect.h,back.x,back.y+back.h);
     SDL_RenderLine(renderer,rect.x+rect.w,rect.y+rect.h,back.x+back.w,back.h+back.y);
 
+    drawCircle (renderer,200*sin(time_elapsed),240,120);
+
     const int minimum_audio = (8000*sizeof(float))/2;
     if(SDL_GetAudioStreamQueued(stream)<minimum_audio){
         static float samples[512]; 
@@ -90,12 +118,12 @@ SDL_AppResult SDL_AppIterate(void *appstate){
 
         for(i=0; i<SDL_arraysize(samples);i++){
             const int freq = 440;
-            const float phase = current_sine_sample*freq/8000.0f;
+            const float phase = as->current_sine_sample*freq/8000.0f;
             samples[i] = SDL_sinf(phase*2*SDL_PI_F);
-            current_sine_sample++;
+            as->current_sine_sample++;
         }
 
-        current_sine_sample %=8000;
+        as->current_sine_sample %=8000;
 
         SDL_PutAudioStreamData(stream,samples,sizeof(samples));
     }
