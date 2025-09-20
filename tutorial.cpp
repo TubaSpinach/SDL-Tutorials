@@ -1,11 +1,14 @@
 #define SDL_MAIN_USE_CALLBACKS 1
 #define CIRCLE_DRAW_SIDES 32
 #define CIRCLE_DRAW_SIDES_LEN CIRCLE_DRAW_SIDES + 1 
+#define SPEED_OF_SOUND 343 //in meters/second
+//thus, a unit in this model is one meter
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
 #include "utility.h"
+#include "shapes.h"
 
 typedef struct {
      SDL_Window *window;
@@ -13,6 +16,7 @@ typedef struct {
      SDL_AudioStream *stream;
      int current_sine_sample;
      Uint64 last_step;
+     
 } AppState;
 
 vec3 origin = vec3(50,50,0);
@@ -22,6 +26,10 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]){
     int i;
 
     SDL_AudioSpec spec;
+
+    hittable_list world;
+
+    world.add(make_shared<plane>(vec3(0,-1,0),point3(0,343,0)));
 
     AppState *as = (AppState *)SDL_calloc(1,sizeof(AppState));
     if(!as){return SDL_APP_FAILURE;}
@@ -74,14 +82,15 @@ static void drawCircle(SDL_Renderer *renderer, float r, float x, float y)
     SDL_RenderLines(renderer, (const SDL_FPoint*)&points, CIRCLE_DRAW_SIDES_LEN);
 }
 
+
 SDL_AppResult SDL_AppIterate(void *appstate){
     AppState *as = (AppState *)appstate;
     SDL_Renderer *renderer = as->renderer;
     SDL_AudioStream *stream = as->stream;
 
-    
+    float now = SDL_GetTicks();
+    float time_elapsed = now - as->last_step;
 
-    float time_elapsed = SDL_GetTicks();
     SDL_FRect rect;
     SDL_FRect back;
 
@@ -109,7 +118,7 @@ SDL_AppResult SDL_AppIterate(void *appstate){
     SDL_RenderLine(renderer,rect.x,rect.y+rect.h,back.x,back.y+back.h);
     SDL_RenderLine(renderer,rect.x+rect.w,rect.y+rect.h,back.x+back.w,back.h+back.y);
 
-    drawCircle (renderer,200*sin(time_elapsed),240,120);
+    drawCircle (renderer,100,(50+time_elapsed),120);
 
     const int minimum_audio = (8000*sizeof(float))/2;
     if(SDL_GetAudioStreamQueued(stream)<minimum_audio){
